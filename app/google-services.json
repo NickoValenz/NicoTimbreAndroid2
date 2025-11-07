@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "182896404157",
+    "project_id": "nicotimbreandroid2",
+    "storage_bucket": "nicotimbreandroid2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:182896404157:android:e1c23e0a1bca097b2939d4",
+        "android_client_info": {
+          "package_name": "com.example.nicotimbreandroid2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApobeTSCC98Z8I-29aRIrYIUNLM1avnLQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
