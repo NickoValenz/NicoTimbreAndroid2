@@ -7,32 +7,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.example.nicotimbreandroid2.Composables.BottomBar
-import com.example.nicotimbreandroid2.SensorFirebase.DurationChangeRecord
+import com.example.nicotimbreandroid2.SensorFirebase.Activation
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DurationHistoryScreen(navController: NavHostController) {
-    var records by remember { mutableStateOf<List<DurationChangeRecord>>(emptyList()) }
+    var activations by remember { mutableStateOf<List<Activation>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         val db = Firebase.firestore
@@ -40,53 +34,42 @@ fun DurationHistoryScreen(navController: NavHostController) {
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Log.e("DurationHistoryScreen", "Error al escuchar historial de duración", error)
-                    errorMessage = "Error al cargar el historial."
+                    Log.e("BuzzerHistory", "Error al escuchar historial", error)
                     isLoading = false
                     return@addSnapshotListener
                 }
-
                 if (snapshot != null) {
-                    try {
-                        val newRecords = snapshot.documents.mapNotNull { doc ->
-                            doc.toObject(DurationChangeRecord::class.java)
-                        }
-                        records = newRecords
-                    } catch (e: Exception) {
-                        Log.e("DurationHistoryScreen", "Error al pasar los datos de historial", e)
-                        errorMessage = "Un error inesperado impidió cargar el historial."
-                    } finally {
-                        isLoading = false
-                    }
+                    activations = snapshot.toObjects(Activation::class.java)
+                    isLoading = false
                 }
             }
-
-        onDispose {
-            listener.remove()
-        }
+        onDispose { listener.remove() }
     }
 
     Scaffold(
-        bottomBar = { BottomBar(navController) }
+        topBar = {
+            TopAppBar(
+                title = { Text("Registro de Actividad (Buzzer)") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.navigateUp() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                }
+            )
+        }
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
-            Text("Historial de Cambios de Duración", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-
             if (isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else if (errorMessage != null) {
-                Text(text = errorMessage ?: "Ha ocurrido un error desconocido.")
-            } else if (records.isEmpty()) {
-                Text("No se han registrado cambios de duración.")
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            } else if (activations.isEmpty()) {
+                Text("No hay activaciones de buzzer registradas.")
             } else {
                 LazyColumn {
-                    items(records) { record ->
-                        val formattedDate = record.timestamp?.toDate()?.let {
+                    items(activations) {
+                        val formattedDate = it.timestamp?.toDate()?.let {
                             SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(it)
                         } ?: "Fecha desconocida"
-                        Text(text = "Duración cambiada a: ${record.newDuration}s el $formattedDate")
+                        Text(text = "Buzzer activado: $formattedDate")
                     }
                 }
             }
